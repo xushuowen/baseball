@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>棒球捲動疊層網站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  button { min-height: 2.75rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --sky-top:#7ec3ee; --sky-mid:#bfe3f7; --sky-low:#eaf6fd;
+    --ink:#10243e; --ink-soft:#3d5a78;
+    --grass-a:#3f9e4d; --grass-b:#358a42; --dirt:#c68b52;
+    --accent:#d7263d; --accent-ink:#ffffff;
+    --panel-bg:rgba(255,255,255,.82); --panel-line:rgba(16,36,62,.14);
+    --tower:#5b7a99; --lamp:#fff7d6; --lamp-glow:rgba(255,240,180,.55);
+    --star-op:0; --cloud-op:.9; --stand:#8fb8d8;
+    --shadow:rgba(10,40,20,.35);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --sky-top:#050f24; --sky-mid:#0b1d3d; --sky-low:#16305c;
+      --ink:#f2f6fc; --ink-soft:#a9c0da;
+      --grass-a:#1e6b34; --grass-b:#185a2b; --dirt:#8a5a33;
+      --panel-bg:rgba(10,24,48,.78); --panel-line:rgba(255,255,255,.16);
+      --tower:#2c4465; --lamp:#fff3c4; --lamp-glow:rgba(255,238,170,.8);
+      --star-op:1; --cloud-op:0; --stand:#12294d;
+      --shadow:rgba(0,0,0,.55);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Noto Sans TC", system-ui, -apple-system, "PingFang TC", sans-serif;
+    background:var(--sky-low);
+    overflow-x:hidden;
+  }
+
+  /* ---------- scroll stage ---------- */
+  .track{ height:760vh; position:relative; }
+  .stage{
+    position:sticky; top:0; height:100dvh; overflow:hidden;
+    background:linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 46%, var(--sky-low) 74%);
+  }
+  .stars{ position:absolute; inset:0 0 30% 0; opacity:var(--star-op); transition:opacity .6s; }
+  .stars i{ position:absolute; width:3px; height:3px; border-radius:50%; background:#fff; }
+  .clouds{ position:absolute; inset:0 0 40% 0; opacity:var(--cloud-op); transition:opacity .6s; }
+  .clouds i{
+    position:absolute; background:#fff; border-radius:999px; filter:blur(2px); opacity:.85;
+  }
+  .stands{
+    position:absolute; left:0; right:0; bottom:15.5%; height:9%;
+    background:
+      radial-gradient(circle at 12% 40%, rgba(255,255,255,.35) 1.6px, transparent 2.4px),
+      radial-gradient(circle at 68% 62%, rgba(255,255,255,.3) 1.6px, transparent 2.4px),
+      radial-gradient(circle at 38% 78%, rgba(0,0,0,.18) 1.6px, transparent 2.4px),
+      linear-gradient(180deg, transparent, var(--stand) 22%);
+    background-size:46px 30px, 58px 34px, 40px 26px, 100% 100%;
+    opacity:.8;
+  }
+  .grass{
+    position:absolute; left:0; right:0; bottom:0; height:16.5%;
+    background:repeating-linear-gradient(97deg, var(--grass-a) 0 90px, var(--grass-b) 90px 180px);
+    border-top:3px solid rgba(255,255,255,.55);
+  }
+  .mound{
+    position:absolute; bottom:2.2%; width:min(38vmin,360px); aspect-ratio:3.6/1;
+    border-radius:50%; background:var(--dirt); opacity:.85;
+    left:63%; transform:translateX(-50%);
+  }
+  .guide{
+    position:absolute; left:63%; top:45%; width:min(49vmin,425px); aspect-ratio:1;
+    transform:translate(-50%,-50%); border-radius:50%; pointer-events:none;
+    border:3px dashed rgba(255,255,255,.75);
+    box-shadow:0 0 0 2px rgba(16,36,62,.12) inset;
+  }
+  /* floodlights */
+  .tower{ position:absolute; top:6%; width:74px; height:56%; pointer-events:none; }
+  .tower.left{ left:3.5%; } .tower.right{ right:3.5%; }
+  .tower .pole{
+    position:absolute; left:50%; top:64px; bottom:0; width:7px; transform:translateX(-50%);
+    background:var(--tower); border-radius:4px;
+  }
+  .tower .head{
+    position:absolute; left:50%; top:0; transform:translateX(-50%) rotate(-4deg);
+    display:grid; grid-template-columns:repeat(3,16px); gap:5px;
+    padding:8px; border-radius:10px; background:var(--tower);
+  }
+  .tower.right .head{ transform:translateX(-50%) rotate(4deg); }
+  .tower .head i{
+    width:16px; height:16px; border-radius:50%; background:var(--lamp);
+    box-shadow:0 0 18px 7px var(--lamp-glow);
+  }
+  .beam{
+    position:absolute; top:9%; width:44vmin; height:62vmin; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 0%, var(--lamp-glow), transparent 65%);
+    opacity:.5;
+  }
+  .beam.left{ left:0; transform:rotate(16deg); transform-origin:top left; }
+  .beam.right{ right:0; transform:rotate(-16deg); transform-origin:top right; }
+
+  /* ---------- ball ---------- */
+  .ball-shadow{
+    position:absolute; left:63%; bottom:5.2%; width:min(44vmin,400px); aspect-ratio:4.6/1;
+    transform:translateX(-50%) scaleX(.3); border-radius:50%;
+    background:radial-gradient(ellipse, var(--shadow), transparent 70%);
+    opacity:0; pointer-events:none;
+  }
+  .ball-glow{
+    position:absolute; left:63%; top:45%; width:min(74vmin,640px); aspect-ratio:1;
+    transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; opacity:0;
+    background:radial-gradient(circle, rgba(255,214,120,.55), rgba(215,38,61,.18) 55%, transparent 72%);
+  }
+  .ball-wrap{
+    position:absolute; left:63%; top:45%; width:min(60vmin,520px); aspect-ratio:1;
+    transform:translate(-50%,-50%); will-change:transform; pointer-events:none;
+  }
+  .ball-wrap svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .layer{ will-change:transform, opacity; }
+
+  /* ---------- text panels ---------- */
+  .panels{ position:absolute; left:9.5%; top:50%; transform:translateY(-52%); width:min(400px,36vw); }
+  .panel{
+    position:absolute; left:0; top:0; transform:translateY(-50%) translateY(26px);
+    width:100%; opacity:0; pointer-events:none;
+    transition:opacity .45s ease, transform .45s ease;
+  }
+  .panel.active{ opacity:1; transform:translateY(-50%); pointer-events:none; }
+  .panel.active .cta{ pointer-events:auto; }
+  .panel .num{
+    font-family:"Bebas Neue", sans-serif; font-size:clamp(56px,9vmin,92px); line-height:.9;
+    color:transparent; -webkit-text-stroke:2px var(--accent); letter-spacing:.04em;
+  }
+  .panel .kicker{
+    margin-top:10px; font-weight:700; letter-spacing:.32em; font-size:13px; color:var(--accent);
+  }
+  .panel h1, .panel h2{
+    margin:8px 0 12px; font-weight:900; line-height:1.18;
+    font-size:clamp(30px,4.6vmin,46px); letter-spacing:.01em;
+  }
+  .panel p{ margin:0; font-size:clamp(15px,2vmin,18px); line-height:1.85; color:var(--ink-soft); font-weight:500; }
+  .panel .en{
+    font-family:"Bebas Neue", sans-serif; letter-spacing:.12em; color:var(--accent);
+    font-size:clamp(18px,2.6vmin,25px); white-space:nowrap;
+  }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .chips span{
+    padding:7px 14px; border-radius:999px; font-weight:700; font-size:14px;
+    background:var(--panel-bg); border:1.5px solid var(--panel-line); backdrop-filter:blur(6px);
+  }
+  .cta{
+    margin-top:22px; border:0; cursor:pointer; border-radius:999px;
+    padding:14px 34px; font:inherit; font-weight:900; font-size:18px; letter-spacing:.08em;
+    background:var(--accent); color:var(--accent-ink);
+    box-shadow:0 12px 28px rgba(215,38,61,.4);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .cta:hover{ transform:translateY(-2px) scale(1.03); }
+  .cta:active{ transform:scale(.97); }
+
+  /* ---------- progress bases ---------- */
+  .bases{
+    position:absolute; bottom:19.5%; right:26px;
+    display:flex; align-items:center; gap:12px; z-index:5;
+  }
+  .bases .label{ font-weight:700; font-size:13px; letter-spacing:.18em; color:var(--ink-soft); }
+  .diamond{ position:relative; width:52px; height:52px; transform:rotate(45deg); }
+  .diamond i{
+    position:absolute; width:15px; height:15px; border-radius:3px;
+    border:2.5px solid var(--ink-soft); background:transparent; transition:background .3s, border-color .3s;
+  }
+  .diamond i.on{ background:var(--accent); border-color:var(--accent); }
+  .diamond .b1{ right:0; bottom:0; } .diamond .b2{ right:0; top:0; }
+  .diamond .b3{ left:0; top:0; } .diamond .bh{ left:0; bottom:0; }
+
+  .hint{
+    position:absolute; left:50%; bottom:calc(18.5% + 8px); transform:translateX(-50%);
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    font-weight:700; letter-spacing:.3em; font-size:13px; color:var(--ink);
+    transition:opacity .4s; pointer-events:none; z-index:5; text-indent:.3em;
+  }
+  .hint svg{ animation:bob 1.4s ease-in-out infinite; }
+  @keyframes bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(7px);} }
+
+  .homerun{
+    position:absolute; left:50%; top:30%; transform:translate(-50%,-50%) scale(.4) rotate(-8deg);
+    font-weight:900; font-size:clamp(52px,13vmin,120px); letter-spacing:.06em; color:var(--accent);
+    -webkit-text-stroke:2px rgba(255,255,255,.85); paint-order:stroke fill;
+    text-shadow:0 10px 34px rgba(215,38,61,.45);
+    opacity:0; pointer-events:none; z-index:6; white-space:nowrap;
+  }
+  .homerun.show{ animation:pop .7s cubic-bezier(.2,1.6,.4,1) forwards; }
+  @keyframes pop{ to{ opacity:1; transform:translate(-50%,-50%) scale(1) rotate(-4deg);} }
+  .confetti{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:6; }
+  .confetti i{ position:absolute; width:9px; height:14px; border-radius:2px; will-change:transform,opacity; }
+
+  /* ---------- after section ---------- */
+  .after{
+    position:relative; padding:84px 24px calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:linear-gradient(180deg, var(--grass-b), var(--grass-a) 30%, var(--grass-b));
+    color:#fff; text-align:center;
+  }
+  .after h2{ margin:0 0 14px; font-size:clamp(26px,4vmin,38px); font-weight:900; letter-spacing:.04em; }
+  .after .lead{ margin:0 auto 44px; max-width:560px; line-height:1.9; color:rgba(255,255,255,.88); font-weight:500; }
+  .steps{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+    max-width:920px; margin:0 auto 48px; text-align:left;
+  }
+  .step{
+    background:rgba(255,255,255,.12); border:1.5px solid rgba(255,255,255,.28);
+    border-radius:20px; padding:24px 22px; backdrop-filter:blur(4px);
+  }
+  .step .n{ font-family:"Bebas Neue",sans-serif; font-size:40px; line-height:1; color:#ffd76a; }
+  .step h3{ margin:10px 0 8px; font-size:19px; font-weight:900; }
+  .step p{ margin:0; line-height:1.8; font-size:15px; color:rgba(255,255,255,.9); }
+  .replay{
+    border:2.5px solid #fff; background:transparent; color:#fff; cursor:pointer;
+    border-radius:999px; padding:13px 36px; font:inherit; font-weight:900; font-size:17px; letter-spacing:.1em;
+    transition:background .2s, color .2s, transform .15s;
+  }
+  .replay:hover{ background:#fff; color:var(--grass-b); transform:translateY(-2px); }
+
+  /* ---------- mobile ---------- */
+  @media (max-width:760px){
+    .ball-wrap{ left:50%; top:29.5%; width:min(64vw,40dvh); }
+    .ball-glow{ left:50%; top:29.5%; }
+    .guide{ left:50%; top:29.5%; width:min(52vw,33dvh); }
+    .ball-shadow{ left:50%; bottom:auto; top:calc(29.5% + min(32vw,20dvh) + 4px); width:min(52vw,300px); }
+    .mound{ left:50%; }
+    .panels{ left:50%; top:auto; bottom:17.5%; transform:translateX(-50%); width:min(92vw,480px); }
+    .panel{
+      top:auto; bottom:0; transform:translateY(22px); text-align:center;
+      background:var(--panel-bg); border:1.5px solid var(--panel-line);
+      border-radius:22px; padding:16px 16px 18px; backdrop-filter:blur(8px);
+    }
+    .chips{ flex-wrap:nowrap; gap:6px; margin-top:14px; }
+    .chips span{ padding:6px 10px; font-size:12.5px; white-space:nowrap; }
+    .cta{ margin-top:16px; padding:12px 30px; font-size:17px; }
+    .panel.active{ transform:translateY(0); }
+    .panel .num{ font-size:44px; }
+    .panel h1,.panel h2{ font-size:29px; }
+    .panel p{ font-size:15px; line-height:1.75; }
+    .chips{ justify-content:center; }
+    .tower{ width:52px; top:4%; height:44%; }
+    .tower.left{ left:1%; } .tower.right{ right:1%; }
+    .tower .head{ grid-template-columns:repeat(3,11px); padding:6px; }
+    .tower .head i{ width:11px; height:11px; }
+    .tower .pole{ top:46px; }
+    .bases{ right:auto; left:50%; bottom:auto; top:max(14px, env(safe-area-inset-top)); transform:translateX(-50%); }
+    .bases .label{ display:none; }
+    .diamond{ width:42px; height:42px; }
+    .hint{ bottom:auto; top:calc(29.5% + min(32vw,20dvh) + 30px); }
+    .steps{ grid-template-columns:1fr; }
+    .homerun{ top:24%; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    .hint svg{ animation:none; }
+    .panel{ transition:opacity .2s; }
+  }
+</style>
+</head>
+<body>
+
+<div class="track" id="track">
+  <div class="stage" id="stage">
+    <div class="stars" id="stars"></div>
+    <div class="clouds" id="clouds"></div>
+    <div class="beam left"></div><div class="beam right"></div>
+    <div class="stands"></div>
+    <div class="tower left"><div class="head"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="pole"></div></div>
+    <div class="tower right"><div class="head"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="pole"></div></div>
+    <div class="grass"></div>
+    <div class="mound"></div>
+
+    <div class="guide" id="guide"></div>
+    <div class="ball-glow" id="glow"></div>
+    <div class="ball-shadow" id="shadow"></div>
+
+    <div class="ball-wrap" id="ballWrap" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="leatherGrad" cx="36%" cy="30%" r="80%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="62%" stop-color="#f7f3e8"/>
+            <stop offset="100%" stop-color="#ddd3bc"/>
+          </radialGradient>
+          <radialGradient id="coreGrad" cx="38%" cy="32%" r="80%">
+            <stop offset="0%" stop-color="#eebd85"/>
+            <stop offset="100%" stop-color="#b97c3e"/>
+          </radialGradient>
+          <radialGradient id="yarnGrad" cx="38%" cy="32%" r="82%">
+            <stop offset="0%" stop-color="#e6dfd0"/>
+            <stop offset="100%" stop-color="#b3a88f"/>
+          </radialGradient>
+        </defs>
+
+        <!-- layer 1: core -->
+        <g class="layer" id="layerCore">
+          <circle cx="200" cy="200" r="54" fill="url(#coreGrad)"/>
+          <g id="speckles"></g>
+          <ellipse cx="182" cy="178" rx="20" ry="13" fill="#fff" opacity=".35" transform="rotate(-24 182 178)"/>
+        </g>
+
+        <!-- layer 2: yarn -->
+        <g class="layer" id="layerYarn" opacity="0">
+          <circle cx="200" cy="200" r="120" fill="url(#yarnGrad)"/>
+          <path id="spiral" fill="none" stroke="#9a8d70" stroke-width="6.5" stroke-linecap="round"/>
+          <path id="spiral2" fill="none" stroke="#c9bfa6" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+          <circle cx="200" cy="200" r="120" fill="none" stroke="rgba(90,75,50,.35)" stroke-width="2"/>
+        </g>
+
+        <!-- layer 3: leather -->
+        <g class="layer" id="layerLeather" opacity="0">
+          <circle cx="200" cy="200" r="162" fill="url(#leatherGrad)"/>
+          <circle cx="200" cy="200" r="162" fill="none" stroke="rgba(90,75,50,.28)" stroke-width="2"/>
+          <path d="M118,72 C174,146 174,254 118,328" fill="none" stroke="rgba(150,130,95,.4)" stroke-width="3"/>
+          <path d="M282,72 C226,146 226,254 282,328" fill="none" stroke="rgba(150,130,95,.4)" stroke-width="3"/>
+          <ellipse cx="148" cy="118" rx="58" ry="34" fill="#fff" opacity=".55" transform="rotate(-28 148 118)"/>
+        </g>
+
+        <!-- layer 4: stitches -->
+        <g class="layer" id="layerStitches" opacity="0">
+          <g id="ticks"></g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="panels" id="panels">
+      <article class="panel">
+        <div class="en">HOW A BASEBALL IS MADE</div>
+        <h1>一顆棒球的誕生</h1>
+        <p>你每天看的那顆球，是這樣一層一層疊出來的。<br/>往下滑，開始組裝。</p>
+      </article>
+      <article class="panel">
+        <div class="num">01</div>
+        <div class="kicker">第一層</div>
+        <h2>軟木球心</h2>
+        <p>最裡面是一顆軟木混橡膠的小球心，它是整顆球的骨架，決定球打出去的彈性。</p>
+      </article>
+      <article class="panel">
+        <div class="num">02</div>
+        <div class="kicker">第二層</div>
+        <h2>羊毛線纏繞</h2>
+        <p>羊毛線一圈一圈緊緊纏上去，纏得越密實，球就越硬、飛得越遠。這一步最花時間。</p>
+      </article>
+      <article class="panel">
+        <div class="num">03</div>
+        <div class="kicker">第三層</div>
+        <h2>兩片牛皮</h2>
+        <p>兩片牛皮包覆外層，表面要夠光滑耐磨，投手才握得住、變化球才轉得出來。</p>
+      </article>
+      <article class="panel">
+        <div class="num">04</div>
+        <div class="kicker">第四層</div>
+        <h2>108 針紅縫線</h2>
+        <p>最後用紅線一針一針手工縫合。縫線微微凸起、擾動氣流，正是變化球會轉彎的關鍵。</p>
+      </article>
+      <article class="panel">
+        <div class="en">PLAY BALL!</div>
+        <h2>完成，上場了</h2>
+        <p>四層疊好，就是一顆能上職業賽場的球。現在輪到你——把它打出去。</p>
+        <div class="chips"><span>約 145 克</span><span>直徑約 7.3 公分</span><span>紅縫線 108 針</span></div>
+        <button class="cta" id="hitBtn" type="button">揮棒打出去！</button>
+      </article>
+    </div>
+
+    <div class="bases" aria-hidden="true">
+      <span class="label" id="baseLabel">準備開球</span>
+      <div class="diamond">
+        <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="bh"></i>
+      </div>
+    </div>
+
+    <div class="hint" id="hint">
+      <span>往下滑</span>
+      <svg width="22" height="14" viewBox="0 0 22 14" fill="none"><path d="M2 2l9 9 9-9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+
+    <div class="homerun" id="homerun">全壘打！</div>
+    <div class="confetti" id="confetti"></div>
+  </div>
+</div>
+
+<section class="after">
+  <h2>這種網站是怎麼做的？</h2>
+  <p class="lead">祕訣只有一句話：畫面不動，讓捲動距離變成動畫進度。貝果疊食材、棒球疊圖層，原理完全一樣。</p>
+  <div class="steps">
+    <div class="step">
+      <div class="n">STEP 1</div>
+      <h3>把畫面釘住</h3>
+      <p>舞台用 sticky 固定在螢幕上，背後留一條很長的捲動跑道。你以為在往下滑，其實畫面一直沒離開。</p>
+    </div>
+    <div class="step">
+      <div class="n">STEP 2</div>
+      <h3>捲動換算成進度</h3>
+      <p>捲了多少百分比，就播到動畫的百分之多少。捲快一點球心掉快一點，往回捲還能倒帶拆解。</p>
+    </div>
+    <div class="step">
+      <div class="n">STEP 3</div>
+      <h3>每層分配進場點</h3>
+      <p>球心在 6% 掉下來、毛線在 26% 開始纏、縫線在 70% 一針一針出現。節奏排好，就有「想看下一層」的感覺。</p>
+    </div>
+  </div>
+  <button class="replay" id="replayBtn" type="button">再疊一次 ↑</button>
+</section>
+
+<script>
+(function(){
+  "use strict";
+  var track = document.getElementById('track');
+  var stage = document.getElementById('stage');
+  var ballWrap = document.getElementById('ballWrap');
+  var glow = document.getElementById('glow');
+  var guide = document.getElementById('guide');
+  var shadow = document.getElementById('shadow');
+  var hint = document.getElementById('hint');
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+  var baseDots = Array.prototype.slice.call(document.querySelectorAll('.diamond i'));
+  var baseLabel = document.getElementById('baseLabel');
+  var hitBtn = document.getElementById('hitBtn');
+  var homerun = document.getElementById('homerun');
+  var confettiBox = document.getElementById('confetti');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ----- scenery: stars & clouds ----- */
+  var stars = document.getElementById('stars'), clouds = document.getElementById('clouds');
+  var i, el;
+  for (i = 0; i < 90; i++){
+    el = document.createElement('i');
+    el.style.left = (Math.random()*100) + '%';
+    el.style.top = (Math.random()*100) + '%';
+    el.style.opacity = (0.35 + Math.random()*0.65).toFixed(2);
+    var s = (1.5 + Math.random()*2.4).toFixed(1);
+    el.style.width = s + 'px'; el.style.height = s + 'px';
+    stars.appendChild(el);
+  }
+  var cloudSpec = [[8,10,150,42],[30,5,110,34],[58,12,170,46],[82,7,120,36],[44,20,90,28]];
+  cloudSpec.forEach(function(c){
+    el = document.createElement('i');
+    el.style.left = c[0]+'%'; el.style.top = c[1]+'%';
+    el.style.width = c[2]+'px'; el.style.height = c[3]+'px';
+    clouds.appendChild(el);
+  });
+
+  /* ----- build SVG details ----- */
+  var NS = 'http://www.w3.org/2000/svg';
+  // cork speckles
+  var speck = document.getElementById('speckles');
+  for (i = 0; i < 46; i++){
+    var a = Math.random()*Math.PI*2, r = Math.sqrt(Math.random())*46;
+    var dot = document.createElementNS(NS,'circle');
+    dot.setAttribute('cx', 200 + Math.cos(a)*r);
+    dot.setAttribute('cy', 200 + Math.sin(a)*r);
+    dot.setAttribute('r', (1.6 + Math.random()*3.2).toFixed(1));
+    dot.setAttribute('fill', Math.random() > .5 ? 'rgba(120,70,25,.4)' : 'rgba(255,230,190,.5)');
+    speck.appendChild(dot);
+  }
+  // yarn spiral
+  function spiralPath(turns, r0, r1, phase){
+    var pts = [], steps = 420;
+    for (var j = 0; j <= steps; j++){
+      var t = j/steps, ang = phase + t*turns*Math.PI*2, rr = r0 + (r1-r0)*t;
+      pts.push((j===0?'M':'L') + (200+Math.cos(ang)*rr).toFixed(1) + ',' + (200+Math.sin(ang)*rr).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+  var spiral = document.getElementById('spiral');
+  var spiral2 = document.getElementById('spiral2');
+  spiral.setAttribute('d', spiralPath(7.5, 52, 114, 0));
+  spiral2.setAttribute('d', spiralPath(7.5, 55, 117, Math.PI/7.5));
+  var spiralLen = spiral.getTotalLength(), spiral2Len = spiral2.getTotalLength();
+  spiral.style.strokeDasharray = spiralLen;
+  spiral2.style.strokeDasharray = spiral2Len;
+
+  // stitch ticks along both seams
+  var ticksBox = document.getElementById('ticks');
+  var seamPaths = ['M118,72 C174,146 174,254 118,328', 'M282,72 C226,146 226,254 282,328'];
+  var ticks = [];
+  seamPaths.forEach(function(d, side){
+    var guide = document.createElementNS(NS,'path');
+    guide.setAttribute('d', d); guide.setAttribute('fill','none');
+    ticksBox.appendChild(guide);
+    var L = guide.getTotalLength(), N = 27;
+    for (var j = 0; j < N; j++){
+      var dist = (j + 0.5) / N * L;
+      var p = guide.getPointAtLength(dist);
+      var p2 = guide.getPointAtLength(Math.min(L, dist + 2));
+      var tangent = Math.atan2(p2.y - p.y, p2.x - p.x);
+      var tilt = (j % 2 === 0 ? 1 : -1) * 0.92;           // alternate V-stitch angle
+      var ang = tangent + Math.PI/2 + tilt * (side === 0 ? 1 : -1);
+      var half = 10.5;
+      var line = document.createElementNS(NS,'line');
+      line.setAttribute('x1', (p.x - Math.cos(ang)*half).toFixed(1));
+      line.setAttribute('y1', (p.y - Math.sin(ang)*half).toFixed(1));
+      line.setAttribute('x2', (p.x + Math.cos(ang)*half).toFixed(1));
+      line.setAttribute('y2', (p.y + Math.sin(ang)*half).toFixed(1));
+      line.setAttribute('stroke', '#d7263d');
+      line.setAttribute('stroke-width', '5.6');
+      line.setAttribute('stroke-linecap', 'round');
+      line.style.opacity = '0';
+      ticksBox.appendChild(line);
+      ticks.push(line);
+    }
+    guide.remove();
+  });
+
+  var layerCore = document.getElementById('layerCore');
+  var layerYarn = document.getElementById('layerYarn');
+  var layerLeather = document.getElementById('layerLeather');
+  var layerStitches = document.getElementById('layerStitches');
+
+  /* ----- easing helpers ----- */
+  function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function seg(p, a, b){ return clamp01((p - a) / (b - a)); }
+  function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t){ var c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
+  function easeInQuad(t){ return t * t; }
+
+  /* ----- state ----- */
+  var targetP = 0, shownP = 0;
+  var flyState = 'idle';           // idle | flying | gone | returning
+  var flyStart = 0, returnStart = 0;
+  var labels = ['準備開球','一壘 · 球心','二壘 · 毛線','三壘 · 牛皮','本壘 · 縫線','得分！完成'];
+  var thresholds = [0.13, 0.33, 0.55, 0.74, 0.90];
+
+  function readScroll(){
+    var total = track.offsetHeight - window.innerHeight;
+    targetP = total > 0 ? clamp01(window.scrollY / total) : 0;
+    if (flyState !== 'idle' && targetP < 0.84) resetBall();
+  }
+  window.addEventListener('scroll', readScroll, { passive:true });
+  window.addEventListener('resize', readScroll);
+  readScroll(); shownP = targetP;
+
+  function resetBall(){
+    flyState = 'idle';
+    homerun.classList.remove('show');
+    hitBtn.textContent = '揮棒打出去！';
+  }
+
+  hitBtn.addEventListener('click', function(){
+    if (flyState === 'idle'){
+      flyState = 'flying'; flyStart = performance.now();
+      hitBtn.textContent = '飛出去了…';
+    } else if (flyState === 'gone'){
+      flyState = 'returning'; returnStart = performance.now();
+      homerun.classList.remove('show');
+      hitBtn.textContent = '揮棒打出去！';
+    }
+  });
+  document.getElementById('replayBtn').addEventListener('click', function(){
+    resetBall();
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  });
+
+  function burstConfetti(){
+    if (reduced) return;
+    var colors = ['#d7263d','#ffd76a','#ffffff','#3f9e4d','#7ec3ee'];
+    var W = stage.clientWidth, H = stage.clientHeight;
+    for (var j = 0; j < 70; j++){
+      var c = document.createElement('i');
+      c.style.background = colors[j % colors.length];
+      c.style.left = (W * (0.35 + Math.random()*0.4)) + 'px';
+      c.style.top = (H * 0.3) + 'px';
+      confettiBox.appendChild(c);
+      (function(node){
+        var vx = (Math.random() - 0.5) * 560;
+        var vy = -(180 + Math.random()*380);
+        var rot = (Math.random() - 0.5) * 900;
+        var t0 = performance.now(), dur = 1700 + Math.random()*700;
+        function step(now){
+          var t = (now - t0) / dur;
+          if (t >= 1){ node.remove(); return; }
+          var x = vx * t, y = vy * t + 620 * t * t;
+          node.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + (rot*t) + 'deg)';
+          node.style.opacity = String(1 - t*t);
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      })(c);
+    }
+  }
+
+  var lastStage = -1;
+  function render(now){
+    // smooth the scroll progress
+    shownP += (targetP - shownP) * (reduced ? 1 : 0.085);
+    if (Math.abs(targetP - shownP) < 0.0004) shownP = targetP;
+    var p = shownP;
+
+    /* layer timelines */
+    var tCore    = seg(p, 0.05, 0.19);
+    var tYarn    = seg(p, 0.25, 0.45);
+    var tLeather = seg(p, 0.50, 0.64);
+    var tStitch  = seg(p, 0.69, 0.87);
+    var tDone    = seg(p, 0.88, 1.00);
+
+    // core drops in
+    var e = easeOutCubic(tCore);
+    layerCore.style.opacity = tCore > 0 ? '1' : '0';
+    layerCore.style.transform =
+      'translateY(' + ((1 - e) * -340) + 'px) rotate(' + ((1 - e) * -26) + 'deg)';
+    layerCore.style.transformOrigin = '200px 200px';
+
+    // yarn winds around
+    layerYarn.style.opacity = String(clamp01(tYarn * 6));
+    layerYarn.style.transform =
+      'rotate(' + ((1 - easeOutCubic(tYarn)) * -140) + 'deg) scale(' + (0.46 + 0.54 * easeOutCubic(tYarn)) + ')';
+    layerYarn.style.transformOrigin = '200px 200px';
+    spiral.style.strokeDashoffset = String(spiralLen * (1 - tYarn));
+    spiral2.style.strokeDashoffset = String(spiral2Len * (1 - tYarn));
+
+    // leather drops over
+    e = easeOutCubic(tLeather);
+    layerLeather.style.opacity = tLeather > 0 ? '1' : '0';
+    layerLeather.style.transform =
+      'translateY(' + ((1 - e) * -380) + 'px) rotate(' + ((1 - e) * 18) + 'deg) scale(' + (0.92 + 0.08 * easeOutBack(tLeather)) + ')';
+    layerLeather.style.transformOrigin = '200px 200px';
+
+    // stitches sewn one by one
+    layerStitches.style.opacity = tStitch > 0 ? '1' : '0';
+    for (var j = 0; j < ticks.length; j++){
+      var tt = clamp01(tStitch * ticks.length - j);
+      ticks[j].style.opacity = String(tt);
+    }
+
+    /* whole-ball motion */
+    var radiusFactor = 0.33;
+    radiusFactor = Math.max(radiusFactor, 0.33 + 0.41 * tYarn);
+    radiusFactor = Math.max(radiusFactor, 0.74 + 0.26 * tLeather);
+    var bob = (!reduced && tDone > 0 && flyState === 'idle') ? Math.sin(now / 620) * 7 * tDone : 0;
+    var pulse = 1 + Math.sin(tDone * Math.PI) * 0.05;
+    var tx = 0, ty = bob, scale = pulse, rot = 0, ballOpacity = 1;
+
+    if (flyState === 'flying'){
+      var ft = clamp01((now - flyStart) / (reduced ? 350 : 1450));
+      var fe = easeInQuad(ft);
+      tx = fe * stage.clientWidth * 0.52;
+      ty = -Math.sin(ft * Math.PI * 0.72) * stage.clientHeight * 0.52 - fe * stage.clientHeight * 0.1;
+      scale = 1 - fe * 0.88;
+      rot = fe * 540;
+      if (ft >= 1){
+        flyState = 'gone';
+        homerun.classList.add('show');
+        hitBtn.textContent = '再來一顆';
+        burstConfetti();
+      }
+    } else if (flyState === 'gone'){
+      tx = stage.clientWidth * 0.52;
+      ty = -stage.clientHeight * 0.62;
+      scale = 0.12; rot = 540; ballOpacity = 0;
+    } else if (flyState === 'returning'){
+      var rt = clamp01((now - returnStart) / 650);
+      ty = (1 - easeOutCubic(rt)) * -stage.clientHeight * 0.55;
+      scale = 0.4 + 0.6 * easeOutBack(rt);
+      rot = (1 - rt) * -160;
+      if (rt >= 1) flyState = 'idle';
+    }
+
+    ballWrap.style.transform =
+      'translate(-50%,-50%) translate(' + tx + 'px,' + ty + 'px) rotate(' + rot + 'deg) scale(' + scale + ')';
+    ballWrap.style.opacity = String(ballOpacity);
+
+    guide.style.opacity = String(0.85 * (1 - seg(p, 0.03, 0.16)));
+    glow.style.opacity = String(tDone * 0.95 * (flyState === 'idle' ? 1 : 0));
+    shadow.style.opacity = String(0.85 * clamp01(tCore * 2) * (flyState === 'idle' ? 1 : 0.15));
+    shadow.style.transform = 'translateX(-50%) scaleX(' + (radiusFactor * (1 - Math.abs(bob) / 90)) + ')';
+
+    hint.style.opacity = p > 0.03 ? '0' : '1';
+
+    /* panels + bases */
+    var stageIdx = 0;
+    for (var k = 0; k < thresholds.length; k++) if (p >= thresholds[k]) stageIdx = k + 1;
+    if (stageIdx !== lastStage){
+      lastStage = stageIdx;
+      panels.forEach(function(panel, idx){ panel.classList.toggle('active', idx === stageIdx); });
+      baseDots.forEach(function(dot, idx){ dot.classList.toggle('on', idx < Math.min(stageIdx, 4) || stageIdx === 5); });
+      baseLabel.textContent = labels[stageIdx];
+    }
+
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
